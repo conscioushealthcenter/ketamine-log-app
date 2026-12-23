@@ -61,15 +61,15 @@ When all required fields are collected, respond with this exact format:
 Then add: "Does everything look correct? Say 'confirm' to log it or tell me what to fix."`;
 
   try {
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
+    // Claude on Amazon Bedrock (practice AWS BAA). Same model as before.
+    const response = await fetch('https://bedrock-runtime.us-east-2.amazonaws.com/model/us.anthropic.claude-sonnet-4-6/invoke', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-api-key': process.env.ANTHROPIC_API_KEY,
-        'anthropic-version': '2023-06-01'
+        'Authorization': `Bearer ${process.env.AWS_BEARER_TOKEN_BEDROCK}`
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-6',
+        anthropic_version: 'bedrock-2023-05-31',
         max_tokens: 1000,
         system: systemPrompt,
         messages: [
@@ -81,15 +81,15 @@ Then add: "Does everything look correct? Say 'confirm' to log it or tell me what
 
     const data = await response.json();
 
-    if (data.error) {
-      console.error('Anthropic API error:', JSON.stringify(data.error));
-      return res.status(500).json({ error: 'API error: ' + data.error.message });
+    if (!response.ok) {
+      console.error('Bedrock error:', response.status, data.message);
+      return res.status(500).json({ error: 'API error: ' + (data.message || response.status) });
     }
 
     const text = data.content?.[0]?.text || 'Sorry, I could not process that. Please try again.';
     res.status(200).json({ reply: text });
   } catch (err) {
     console.error('Handler error:', err.message);
-    res.status(500).json({ error: 'Failed to contact Claude API' });
+    res.status(500).json({ error: 'Failed to contact Claude' });
   }
 }
